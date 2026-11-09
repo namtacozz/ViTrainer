@@ -1042,11 +1042,21 @@ G.DB = (() => {
     retryT = setTimeout(() => { if (pending) pushNow(); }, ms);
   }
 
-    function authError(e) {
+    function isDiscordEnv() {
+    if (typeof location === 'undefined') return false;
+    if (/discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname)) return true;
+    if (/[?&](frame_id|instance_id|platform=web|platform=desktop)/.test(location.search)) return true;
+    try {
+      if (window.self !== window.top && (document.referrer.includes('discord') || /[?&]frame_id=/.test(location.search))) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+
+  function authError(e) {
     const c = (e && e.code) || '';
-    const isDiscord = typeof location !== 'undefined' && /discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname);
+    const isDiscord = isDiscordEnv();
     const M = {
-      'auth/internal-error': isDiscord ? (G.T('auth_discord_proxy_err') || 'Lỗi kết nối từ Discord. Vui lòng thiết lập URL Mappings trong Discord Developer Portal.') : (G.T('auth_internal_err') || 'Lỗi nội bộ xác thực.'),
+      'auth/internal-error': isDiscord ? (G.T('auth_discord_proxy_err') || 'Lỗi kết nối từ Discord. Vui lòng thiết lập URL Mappings trong Discord Developer Portal hoặc đăng nhập tại namtaccozz.github.io/ViTrainer.') : (G.T('auth_internal_err') || 'Lỗi nội bộ xác thực.'),
       'auth/email-already-in-use': 'Ese nombre ya existe.',
       'auth/invalid-credential': 'Usuario o contraseña incorrectos.',
       'auth/invalid-login-credentials': 'Usuario o contraseña incorrectos.',
@@ -1054,7 +1064,7 @@ G.DB = (() => {
       'auth/user-not-found': 'Usuario o contraseña incorrectos.',
       'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
       'auth/too-many-requests': 'Demasiados intentos seguidos. Espera un poco.',
-      'auth/network-request-failed': 'Sin conexión a internet.',
+      'auth/network-request-failed': isDiscord ? (G.T('auth_discord_proxy_err') || 'Lỗi kết nối từ Discord. Vui lòng thiết lập URL Mappings trong Discord Developer Portal hoặc đăng nhập tại namtaccozz.github.io/ViTrainer.') : 'Sin conexión a internet.',
       'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes.',
       'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication > Configuración > Dominios autorizados).',
       'auth/operation-not-allowed': 'Ese método de inicio de sesión no está activado en Firebase.',
@@ -1365,6 +1375,38 @@ G.DB = (() => {
     return save.pupg[base] || (save.pupg[base] = {});
   }
 
+  /** Hoàn trả toàn bộ nâng cấp và PokéCoins của Pokémon (và cả nhánh tiến hóa nếu có). */
+  function resetUpgradesOf(dex) {
+    if (!save) return 0;
+    save.pupg = save.pupg || {};
+    const base = typeof G !== 'undefined' && G.getBaseDex ? (G.getBaseDex(dex) || dex) : dex;
+    const cur = save.pupg[base] || {};
+    let totalSpent = 0;
+    if (typeof G !== 'undefined' && G.Upgrades && G.Upgrades.LIST) {
+      for (const u of G.Upgrades.LIST) {
+        const lvl = cur[u.id] || 0;
+        for (let l = 0; l < lvl; l++) {
+          totalSpent += G.Upgrades.cost(u.id, l);
+        }
+      }
+    }
+    save.pupg[base] = {};
+    save.pupg[dex] = {};
+    if (typeof G !== 'undefined' && G.getEvoChain) {
+      const chain = G.getEvoChain(base);
+      if (chain && chain.allDexes) {
+        for (const d of chain.allDexes) {
+          save.pupg[d] = {};
+        }
+      }
+    }
+    if (totalSpent > 0) {
+      save.coins = (save.coins || 0) + totalSpent;
+      commit(true);
+    }
+    return totalSpent;
+  }
+
   /** Da la versión shiny (y la normal, si no la tenía). Devuelve true si es nueva. */
   function grantShiny(dex, from) {
     grant(dex, from);
@@ -1388,7 +1430,7 @@ G.DB = (() => {
       }
       return tier >= evo.stage;
     },
-    migratePlayerCollection, merge, setName, upgradesOf, isFav, setFav,
+    migratePlayerCollection, merge, setName, upgradesOf, resetUpgradesOf, isFav, setFav,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */

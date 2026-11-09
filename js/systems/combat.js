@@ -349,7 +349,8 @@ G.Combat = (() => {
         }
       }
 
-      for (const p of G.World.props) {
+      const propList = (typeof G !== 'undefined' && G.World && G.World.propsInCircle) ? G.World.propsInCircle(mx, my, len / 2 + w) : [];
+      for (const p of propList) {
         if (p.r && onBeam(p.x, p.y, p.r)) G.World.damageProp(p, dmg, col);
       }
     }

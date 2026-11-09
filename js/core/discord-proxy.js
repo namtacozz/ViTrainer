@@ -4,7 +4,7 @@
  * Hỗ trợ thử qua /.proxy/... trước (URL Mappings) và tự động fallback nếu cần.
  */
 (function () {
-  const isDiscord = typeof location !== 'undefined' && /discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname);
+  const isDiscord = typeof location !== 'undefined' && (/discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname) || /[?&](frame_id|instance_id|platform=web|platform=desktop)/.test(location.search) || (typeof window !== 'undefined' && window.self !== window.top && (document.referrer.includes('discord') || /[?&]frame_id=/.test(location.search))));
   if (!isDiscord) return;
 
   const MAPPINGS = [

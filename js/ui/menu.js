@@ -992,12 +992,12 @@ G.MenuUI = (() => {
       $('upg-respec-btn').onclick = () => {
         const confirmMsg = isVi ? 'Xác nhận tẩy toàn bộ kỹ năng của Pokémon này? Hoàn trả 100% PokéCoins.' : 'Reset all talents for this Pokémon? 100% PokéCoins will be refunded.';
         if (!confirm(confirmMsg)) return;
-        s.coins = (s.coins || 0) + totalSpent;
-        s.pupg[upgDex] = {};
-        G.DB.commit(true);
+        const refunded = G.DB.resetUpgradesOf ? G.DB.resetUpgradesOf(upgDex) : totalSpent;
+        if (!G.DB.resetUpgradesOf) s.pupg[upgDex] = {};
+        if (!G.DB.resetUpgradesOf) G.DB.commit(true);
         if (G.Audio && G.Audio.sfx) G.Audio.sfx('buy');
         G.UI.refreshCoins();
-        G.UI.toast(isVi ? `Đã tẩy điểm thành công! Hoàn trả +${totalSpent} PokéCoins.` : `Talents reset! Refunded +${totalSpent} PokéCoins.`);
+        G.UI.toast(isVi ? `Đã tẩy điểm thành công! Hoàn trả +${refunded} PokéCoins.` : `Talents reset! Refunded +${refunded} PokéCoins.`);
         renderUpgrades();
       };
     }

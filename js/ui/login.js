@@ -1,5 +1,14 @@
 /* ============ login.js — inicio: entrar, crear cuenta o invitado ============ */
 G.LoginUI = (() => {
+  function isDiscordEnv() {
+    if (typeof location === 'undefined') return false;
+    if (/discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname)) return true;
+    if (/[?&](frame_id|instance_id|platform=web|platform=desktop)/.test(location.search)) return true;
+    try {
+      if (window.self !== window.top && (document.referrer.includes('discord') || /[?&]frame_id=/.test(location.search))) return true;
+    } catch (e) { return true; }
+    return false;
+  }
   const $ = G.UI.$;
   let mode = 'login';
 
@@ -58,7 +67,7 @@ G.LoginUI = (() => {
       };
     }
     $('btn-google').onclick = async () => {
-      const isDiscord = typeof location !== 'undefined' && /discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname);
+      const isDiscord = isDiscordEnv();
       if (isDiscord) {
         $('login-err').textContent = G.T('Discord không hỗ trợ đăng nhập Google qua popup. Vui lòng dùng Tên tài khoản & Mật khẩu đã liên kết.');
         return;
@@ -171,7 +180,7 @@ G.LoginUI = (() => {
     G.UI.chrome(false);
     G.UI.show('scr-login');
     if (!G.DB.storageOk) $('login-err').textContent = 'Este navegador no deja guardar datos: juega como invitado.';
-    const isDiscord = typeof location !== 'undefined' && /discordsays\.com|discord\.com|discordapp\.com/.test(location.hostname);
+    const isDiscord = isDiscordEnv();
     $('btn-google').classList.toggle('hidden', G.DB.mode !== 'cloud' || isDiscord);
     $('login-mode').textContent = modeNote();
     setTimeout(() => $('f-user').focus(), 50);
